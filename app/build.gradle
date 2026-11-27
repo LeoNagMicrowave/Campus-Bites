@@ -1,0 +1,42 @@
+plugins {
+    // NetBeans and the Gradle run task use the same Swing application entry point.
+    id 'application'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation libs.junit.jupiter
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // SQLite persistence and modern Swing controls; dependencies ship in the distribution.
+    implementation 'org.xerial:sqlite-jdbc:3.51.3.0'
+    implementation 'com.formdev:flatlaf:3.6'
+    runtimeOnly 'org.slf4j:slf4j-nop:2.0.17'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+application {
+    mainClass = 'com.campusbites.Main'
+}
+
+tasks.named('run') {
+    if (providers.gradleProperty('schoolDomains').isPresent()) {
+        environment 'CAMPUS_BITES_SCHOOL_DOMAINS', providers.gradleProperty('schoolDomains').get()
+    }
+    if (providers.gradleProperty('dataDir').isPresent()) {
+        environment 'CAMPUS_BITES_DATA_DIR', providers.gradleProperty('dataDir').get()
+    }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

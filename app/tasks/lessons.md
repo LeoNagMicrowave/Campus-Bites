@@ -1,0 +1,2 @@
+- Button 1's greeting belongs in a JOptionPane dialog. Preserve this preference in future edits.
+- Prefer app-local properties for the school domain so setup does not require changing Windows environment variables.

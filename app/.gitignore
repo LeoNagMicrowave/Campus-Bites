@@ -1,0 +1,27 @@
+# Local data backups contain account records and are never source assets.
+/backups/
+/build/
+/.gradle/
+
+# Local SQLite data, uploaded photos, and journal files are private runtime data.
+/.campus-bites/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Local credentials and machine-specific editor settings.
+.env
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+/nbproject/private/
+/.idea/
+*.iml
+/.vscode/
+*.log
+hs_err_pid*
