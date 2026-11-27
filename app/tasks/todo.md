@@ -7,6 +7,34 @@ App.main now opens NewJFrame through its existing Swing startup code. The Java c
 
 Verification: Gradle :app:test and :app:classes passed. A runtime Swing check launched App.main, clicked Show Message, confirmed the JOptionPane message was "hello world", and closed the test windows.
 
+## Push readiness review
+
+- [x] Inspect tracked/untracked files, ignore rules, and documentation.
+- [x] Review critical application paths and run tests/build/distribution verification.
+- [x] Record readiness, remaining limitations, and final Git status.
+
+### Push readiness results
+
+Ready for a documentation commit after including the new root README.md, modified app/README.md, and this checklist. Nothing is staged, committed, or pushed by this review. Local main matches the cached origin/main reference; the remote was not fetched.
+
+Fresh verification: `..\gradlew.bat :app:test :app:build :app:installDist --console=plain --no-daemon --warning-mode=all --rerun-tasks` passed in 45 seconds. All 47 tests passed with zero failures, errors, or skips, including both Swing desktop tests. Compilation and distribution tasks passed without build warnings. Application JAR contains Main and bundled configuration with no legacy sample classes or SQLite data. Distribution ZIP includes its Windows launcher, SQLite JDBC, and FlatLaf, and contains no database or backup entries.
+
+Tracked inputs include the root Gradle configuration, wrapper scripts/JAR, and version catalog. No tracked ignored files, databases, backups, or common credential files were found. App-local backup/data/build/credential ignore checks pass. Source scan found no TODO/FIXME markers or common private-key/token patterns. Reviewed authentication, authorization, stock/order transactions, seller moderation, JDBC cleanup, and password hashing; no blocking issue found. Documentation paths and Git whitespace checks pass.
+
+Limits: this is readiness for the documented local classroom application, not a network deployment. Native NetBeans menu interaction, extra display scaling, and unavailable PDF fidelity remain unverified. No live marketplace was launched or migrated during this review; tests use disposable data.
+
+## README refinement
+
+- [x] Check documentation against project layout, configuration, and entry point.
+- [x] Refine the README and place the main copy beside the Gradle wrapper.
+- [x] Verify documented paths, command configuration, links, and final diff.
+
+### README review
+
+The main README is now at the repository root beside settings.gradle and the wrapper. The app README links to it. Corrected the folder name, standardized commands and paths relative to the root, reorganized setup, and retained marketplace, administration, storage, and recovery guidance.
+
+Verification: documented source/build paths exist; the app README link resolves; Markdown code fences and encoding checks pass; git diff --check passes. Commands match app/build.gradle and Main.java. A Gradle dry run could not start because the wrapper needed to download Gradle 9.9.2 and sandbox network access failed (Permission denied: getsockopt). No application code changed; tests were not rerun.
+
 ## Campus Bites implementation plan
 
 Current repository cleanup and verification: see [finalization checklist](finalization.md). Administrator/seller-verification/UI upgrade: see [approved upgrade checklist](upgrade.md). Original checklist and historical results below are retained as development history.
