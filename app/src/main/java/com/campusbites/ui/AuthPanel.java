@@ -6,6 +6,10 @@ import java.awt.*;
 import java.util.Arrays;
 import java.util.function.Consumer;
 import javax.swing.*;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DocumentFilter;
 
 /** Login and registration share a friendly, single-window entry screen. */
 public final class AuthPanel extends JPanel implements Tasks.FailureFeedback {
@@ -66,8 +70,21 @@ public final class AuthPanel extends JPanel implements Tasks.FailureFeedback {
         register.add(Theme.heading("Create your account", 30));
         register.add(Box.createVerticalStrut(4)); register.add(Theme.muted("Use your school email. Everyone starts as a buyer."));
         JTextField name = new JTextField(), student = new JTextField(), email = new JTextField();
+        student.putClientProperty("JTextField.placeholderText", "12-14-2525");
+        ((AbstractDocument) student.getDocument()).setDocumentFilter(new DocumentFilter() {
+            @Override public void insertString(FilterBypass fb, int offset, String text, AttributeSet attrs) throws BadLocationException {
+                replace(fb, offset, 0, text, attrs);
+            }
+            @Override public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs) throws BadLocationException {
+                String current = fb.getDocument().getText(0, fb.getDocument().getLength());
+                String next = current.substring(0, offset) + (text == null ? "" : text) + current.substring(offset + length);
+                if (next.matches("[0-9]{0,2}(-[0-9]{0,2}(-[0-9]{0,4})?)?")) {
+                    fb.replace(offset, length, text, attrs);
+                }
+            }
+        });
         JPasswordField pass = new JPasswordField(), confirm = new JPasswordField();
-        field(register, "Full name", name); field(register, "Student ID", student);
+        field(register, "Full name", name); field(register, "Student ID (00-00-0000)", student);
         field(register, "School email", email); field(register, "Password (at least 8 characters)", pass);
         field(register, "Confirm password", confirm);
         register.add(passwordToggle(pass, confirm));

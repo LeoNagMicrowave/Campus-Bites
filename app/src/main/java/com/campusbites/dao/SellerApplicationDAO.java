@@ -1,4 +1,4 @@
-package com.campusbites.dao;
+    package com.campusbites.dao;
 
 import com.campusbites.model.SellerApplication;
 import com.campusbites.model.SellerProfile;

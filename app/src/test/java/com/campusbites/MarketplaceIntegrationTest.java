@@ -29,29 +29,41 @@ class MarketplaceIntegrationTest {
 
     @BeforeEach void createAccounts() {
         service = new MarketplaceFixture(directory, "campus.test");
-        seller = service.register("Sam Seller", "SELLER-1", "sam@campus.test", password());
-        buyer = service.register("Bea Buyer", "BUYER-1", "bea@campus.test", password());
+        seller = service.register("Sam Seller", "12-14-2525", "sam@campus.test", password());
+        buyer = service.register("Bea Buyer", "12-14-2526", "bea@campus.test", password());
         service.approve(seller.id());
     }
 
     @Test void authenticationRejectsInvalidCredentialsAndDuplicateIdentities() {
-        assertEquals(seller.id(), service.login("SELLER-1", password()).id());
+        assertEquals(seller.id(), service.login("12-14-2525", password()).id());
         assertEquals(buyer.id(), service.login("bea@campus.test", password()).id());
-        assertThrows(RuntimeException.class, () -> service.login("SELLER-1", "incorrect".toCharArray()));
+        assertThrows(RuntimeException.class, () -> service.login("12-14-2525", "incorrect".toCharArray()));
         assertThrows(RuntimeException.class, () -> service.login("missing", password()));
-        assertThrows(RuntimeException.class, () -> service.register("Duplicate", "seller-1", "other@campus.test", password()));
-        assertThrows(RuntimeException.class, () -> service.register("Duplicate", "OTHER", "SAM@CAMPUS.TEST", password()));
-        assertThrows(RuntimeException.class, () -> service.register("", "OTHER", "other@campus.test", password()));
-        assertThrows(RuntimeException.class, () -> service.register("Student", "OTHER", "not-an-email", password()));
-        assertThrows(RuntimeException.class, () -> service.register("Student", "OTHER", "student@elsewhere.test", password()));
-        assertThrows(RuntimeException.class, () -> service.register("Student", "OTHER", "student@campus.test.evil", password()));
-        assertThrows(RuntimeException.class, () -> service.register("Student", "OTHER", "student@campus.test", "short".toCharArray()));
+        assertThrows(RuntimeException.class, () -> service.register("Duplicate", "12-14-2525", "other@campus.test", password()));
+        assertThrows(RuntimeException.class, () -> service.register("Duplicate", "12-14-2527", "SAM@CAMPUS.TEST", password()));
+        assertThrows(RuntimeException.class, () -> service.register("", "12-14-2527", "other@campus.test", password()));
+        assertThrows(RuntimeException.class, () -> service.register("Student", "12-14-2527", "not-an-email", password()));
+        assertThrows(RuntimeException.class, () -> service.register("Student", "12-14-2527", "student@elsewhere.test", password()));
+        assertThrows(RuntimeException.class, () -> service.register("Student", "12-14-2527", "student@campus.test.evil", password()));
+        assertThrows(RuntimeException.class, () -> service.register("Student", "12-14-2527", "student@campus.test", "short".toCharArray()));
         assertThrows(IllegalArgumentException.class, () -> service.register("Student", "name@school.test", "student@campus.test", password()));
+    }
+
+    @Test void registrationRequiresTwoTwoFourDigitStudentId() {
+        for (String id : new String[]{"AB-CD-EFGH", "12-1A-2525", "12142525", "1-14-2525",
+                "12-1-2525", "12-14-252", "12-14-25255", "12/14/2525", "12--14-2525",
+                "12-14-2525x", "１２-１４-２５２５", "12-14-25 5"}) {
+            var error = assertThrows(IllegalArgumentException.class,
+                    () -> service.register("Student", id, "new@campus.test", password()), id);
+            assertTrue(error.getMessage().contains("00-00-0000"), id);
+        }
+        User student = service.register("Student", "00-99-0000", "new@campus.test", password());
+        assertEquals("00-99-0000", student.studentId());
     }
 
     @Test void unconfiguredSchoolDomainPreventsRegistration() {
         var unconfigured = new MarketplaceService(directory.resolve("unconfigured"), "");
-        assertThrows(RuntimeException.class, () -> unconfigured.register("Student", "ID-1", "student@campus.test", password()));
+        assertThrows(RuntimeException.class, () -> unconfigured.register("Student", "12-14-2527", "student@campus.test", password()));
     }
 
     @Test void passwordHashesHaveUniqueSaltsAndAccountsSurviveRestart() throws Exception {
@@ -68,7 +80,7 @@ class MarketplaceIntegrationTest {
             assertFalse(Passwords.verify("wrong-password".toCharArray(), first));
         }
         MarketplaceFixture reopened = new MarketplaceFixture(directory, "campus.test");
-        assertEquals(seller, reopened.login("SELLER-1", password()));
+        assertEquals(seller, reopened.login("12-14-2525", password()));
         try (Connection connection = new Database(directory).connect();
              Statement statement = connection.createStatement();
              ResultSet result = statement.executeQuery("PRAGMA foreign_keys")) {
@@ -264,7 +276,7 @@ class MarketplaceIntegrationTest {
         assertEquals(messages, service.messages(seller.id(), buyer.id()));
         assertEquals(seller.id(), service.contacts(buyer.id()).get(0).id());
         assertEquals(buyer.id(), service.contacts(seller.id()).get(0).id());
-        User outsider = service.register("Other Student", "OTHER-1", "other@campus.test", password());
+        User outsider = service.register("Other Student", "12-14-2527", "other@campus.test", password());
         assertTrue(service.messages(outsider.id(), seller.id()).isEmpty());
         assertTrue(service.contacts(outsider.id()).isEmpty());
         assertThrows(RuntimeException.class, () -> service.sendMessage(buyer.id(), seller.id(), product.id(), "   "));
@@ -282,7 +294,7 @@ class MarketplaceIntegrationTest {
         assertEquals(buyer.studentId(), updated.studentId());
         assertEquals(buyer.email(), updated.email());
         assertThrows(RuntimeException.class, () -> service.updateName(buyer.id(), "   "));
-        assertEquals(updated, new MarketplaceService(directory, "campus.test").login("BUYER-1", password()));
+        assertEquals(updated, new MarketplaceService(directory, "campus.test").login("12-14-2526", password()));
     }
 
     @Test void imageImportCopiesValidPhotosAndRejectsInvalidFiles() throws Exception {

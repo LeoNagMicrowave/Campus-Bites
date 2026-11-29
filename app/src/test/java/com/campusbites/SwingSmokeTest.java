@@ -84,9 +84,9 @@ class SwingSmokeTest {
         assumeFalse(GraphicsEnvironment.isHeadless(), "A graphical desktop is required for Swing smoke testing");
         MarketplaceService service = new MarketplaceService(directory, "school.test");
         User administrator = service.setupAdmin("Campus Administrator", "ADMIN", "admin@school.test", "CampusBites123".toCharArray());
-        User seller = service.register("Sam Seller", "SELLER", "sam@school.test", "CampusBites123".toCharArray());
-        User buyer = service.register("Bea Buyer", "BUYER", "bea@school.test", "CampusBites123".toCharArray());
-        service.login("SELLER", "CampusBites123".toCharArray());
+        User seller = service.register("Sam Seller", "12-14-2525", "sam@school.test", "CampusBites123".toCharArray());
+        User buyer = service.register("Bea Buyer", "12-14-2526", "bea@school.test", "CampusBites123".toCharArray());
+        service.login("12-14-2525", "CampusBites123".toCharArray());
         var application = service.submitApplication(seller.id(), new ApplicationDraft("Sam's Kitchen", "Fresh campus meals", List.of("Meals", "Snacks", "Drinks", "Desserts"), true));
         MarketplaceService adminClient = new MarketplaceService(directory, "school.test");
         adminClient.login("ADMIN", "CampusBites123".toCharArray());
@@ -127,7 +127,7 @@ class SwingSmokeTest {
             edt(() -> { selectTab("Log in"); return null; });
             edt(() -> {
                 List<JTextField> fields = visible(JTextField.class);
-                fields.stream().filter(field -> !(field instanceof JPasswordField)).findFirst().orElseThrow().setText("BUYER");
+                fields.stream().filter(field -> !(field instanceof JPasswordField)).findFirst().orElseThrow().setText("12-14-2526");
                 visible(JPasswordField.class).get(0).setText("CampusBites123");
                 buttonContaining("Log in").doClick();
                 return null;
@@ -225,7 +225,7 @@ class SwingSmokeTest {
             assertTrue(edt(() -> visible(JTextField.class).stream().allMatch(field -> field.getText().isEmpty())));
 
             edt(() -> {
-                visible(JTextField.class).stream().filter(field -> !(field instanceof JPasswordField)).findFirst().orElseThrow().setText("SELLER");
+                visible(JTextField.class).stream().filter(field -> !(field instanceof JPasswordField)).findFirst().orElseThrow().setText("12-14-2525");
                 visible(JPasswordField.class).get(0).setText("CampusBites123");
                 buttonContaining("Log in").doClick(); return null;
             });

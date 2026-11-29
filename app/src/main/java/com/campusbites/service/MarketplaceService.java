@@ -180,8 +180,8 @@ public final class MarketplaceService {
         String name = required(fullName, "Full name", 120);
         String student = required(studentId, "Student ID", 60);
         String mail = required(email, "School email", 254).toLowerCase(Locale.ROOT);
-        if (student.contains("@")) {
-            throw invalid("Enter your student ID, not an email address, in the Student ID field.");
+        if (!student.matches("[0-9]{2}-[0-9]{2}-[0-9]{4}")) {
+            throw invalid("Student ID must use the format 00-00-0000 (for example, 12-14-2525).");
         }
         if (!Pattern.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+", mail)) {
             throw invalid("Enter a valid school email address.");

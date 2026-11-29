@@ -37,13 +37,13 @@ public final class DemoData {
         MarketplaceService s = new MarketplaceService(dir, DOMAIN);
 
         s.setupAdmin("Campus Admin", "admin", "admin@" + DOMAIN, PASSWORD); s.logout();
-        User shan = register(s, "Shan Reyes", "2024-00100", "shan");
+        User shan = register(s, "Shan Reyes", "24-01-0100", "shan");
         Map<String, User> sellers = new LinkedHashMap<>();
         String[][] people = {
-            {"Bea Mendoza", "2024-00101", "bea", "Bea's Kitchen", "Meals,Desserts", "Home-cooked ulam and leche flan from my lola's recipe."},
-            {"Ria Perez", "2024-00102", "ria", "Ria's Brews", "Drinks", "Iced coffee and fresh juices between classes."},
-            {"Carlo Dizon", "2024-00103", "carlo", "Carlo's Siomai", "Snacks,Meals", "Steamed siomai and pancit, made every morning."},
-            {"Mika Santos", "2024-00104", "mika", "Mika's Merienda", "Snacks,Desserts", "Turon, banana cue and other merienda."},
+            {"Bea Mendoza", "24-01-0101", "bea", "Bea's Kitchen", "Meals,Desserts", "Home-cooked ulam and leche flan from my lola's recipe."},
+            {"Ria Perez", "24-01-0102", "ria", "Ria's Brews", "Drinks", "Iced coffee and fresh juices between classes."},
+            {"Carlo Dizon", "24-01-0103", "carlo", "Carlo's Siomai", "Snacks,Meals", "Steamed siomai and pancit, made every morning."},
+            {"Mika Santos", "24-01-0104", "mika", "Mika's Merienda", "Snacks,Desserts", "Turon, banana cue and other merienda."},
         };
         for (String[] p : people) {
             User u = register(s, p[0], p[1], p[2]);
@@ -52,7 +52,7 @@ public final class DemoData {
             s.logout();
             sellers.put(p[2], u);
         }
-        User josh = register(s, "Josh Ramos", "2024-00105", "josh");
+        User josh = register(s, "Josh Ramos", "24-01-0105", "josh");
         s.login(josh.email(), PASSWORD);
         s.submitApplication(josh.id(), new ApplicationDraft("Josh's Pancit", "Family pancit recipe, cooked fresh for lunch.", List.of("Meals"), true));
         s.logout();

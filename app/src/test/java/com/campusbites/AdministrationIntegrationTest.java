@@ -26,8 +26,8 @@ class AdministrationIntegrationTest {
 
     @BeforeEach void accounts() {
         fixture = new MarketplaceFixture(directory, "campus.test");
-        seller = fixture.register("Sam Seller", "SELLER", "seller@campus.test", MarketplaceFixture.password());
-        buyer = fixture.register("Bea Buyer", "BUYER", "buyer@campus.test", MarketplaceFixture.password());
+        seller = fixture.register("Sam Seller", "12-14-2525", "seller@campus.test", MarketplaceFixture.password());
+        buyer = fixture.register("Bea Buyer", "12-14-2526", "buyer@campus.test", MarketplaceFixture.password());
         admin = fixture.administrator(); administrator = admin.currentUser().id();
         sellerClient = fixture.client(seller.id()); buyerClient = fixture.client(buyer.id());
     }
@@ -82,7 +82,7 @@ class AdministrationIntegrationTest {
         Product product = sellerClient.saveProduct(seller.id(), draft(), null);
         assertEquals(seller.id(), product.sellerId());
         MarketplaceService reopened = new MarketplaceService(directory, "campus.test");
-        reopened.login("SELLER", MarketplaceFixture.password());
+        reopened.login("12-14-2525", MarketplaceFixture.password());
         assertEquals("APPROVED", reopened.sellerStatus(seller.id()).status());
         assertEquals(2, reopened.myApplications(seller.id()).size());
     }
@@ -118,8 +118,8 @@ class AdministrationIntegrationTest {
         buyerClient.logout(); assertNull(buyerClient.currentUser());
         assertThrows(RuntimeException.class, () -> buyerClient.buyerOrders(buyer.id()));
         assertThrows(RuntimeException.class, () -> buyerClient.submitApplication(buyer.id(), application()));
-        buyerClient.login("BUYER", MarketplaceFixture.password());
-        assertThrows(RuntimeException.class, () -> buyerClient.login("BUYER", "wrong-password".toCharArray()));
+        buyerClient.login("12-14-2526", MarketplaceFixture.password());
+        assertThrows(RuntimeException.class, () -> buyerClient.login("12-14-2526", "wrong-password".toCharArray()));
         assertNull(buyerClient.currentUser());
         assertThrows(RuntimeException.class, () -> buyerClient.buyerOrders(buyer.id()));
     }
@@ -149,7 +149,7 @@ class AdministrationIntegrationTest {
         assertThrows(RuntimeException.class, () -> sellerClient.messages(seller.id(), buyer.id()));
         assertThrows(RuntimeException.class, () -> sellerClient.sendMessage(seller.id(), buyer.id(), null, "Denied"));
         MarketplaceService reopened = new MarketplaceService(directory, "campus.test");
-        assertThrows(RuntimeException.class, () -> reopened.login("SELLER", MarketplaceFixture.password()));
+        assertThrows(RuntimeException.class, () -> reopened.login("12-14-2525", MarketplaceFixture.password()));
         buyerClient.sendMessage(buyer.id(), seller.id(), product.id(), "Please contact me when back.");
         assertEquals("Please contact me when back.", buyerClient.messages(buyer.id(), seller.id()).get(0).text());
         User contact = buyerClient.contacts(buyer.id()).get(0);
@@ -204,7 +204,7 @@ class AdministrationIntegrationTest {
         assertFalse(adminProduct(product.id()).active());
         assertTrue(buyerClient.browse("", "All").isEmpty());
         MarketplaceService reopened = new MarketplaceService(directory, "campus.test");
-        reopened.login("BUYER", MarketplaceFixture.password());
+        reopened.login("12-14-2526", MarketplaceFixture.password());
         assertEquals(2, reopened.buyerOrders(buyer.id()).size());
         reopened.login("ADMIN", MarketplaceFixture.password());
         assertEquals(4, reopened.adminProducts(administrator, "").stream().filter(row -> row.id() == product.id()).findFirst().orElseThrow().stock());
@@ -235,7 +235,7 @@ class AdministrationIntegrationTest {
         Product hidden = sellerClient.saveProduct(seller.id(), draft(), null);
         admin.hideProduct(administrator, hidden.id(), "Hidden before trigger");
         admin.suspendUser(administrator, buyer.id(), "Suspended before trigger");
-        User applicant = fixture.register("Applicant", "APPLICANT", "applicant@campus.test", MarketplaceFixture.password());
+        User applicant = fixture.register("Applicant", "12-14-2528", "applicant@campus.test", MarketplaceFixture.password());
         MarketplaceService applicantClient = fixture.client(applicant.id());
         SellerApplication pending = applicantClient.submitApplication(applicant.id(), application());
         int initialLogs = admin.auditLogs(administrator).size();
@@ -271,7 +271,7 @@ class AdministrationIntegrationTest {
 
     @Test void simultaneousApplicationsKeepOnlyOnePendingSubmission() throws Exception {
         MarketplaceService otherSession = new MarketplaceService(directory, "campus.test");
-        otherSession.login("SELLER", MarketplaceFixture.password());
+        otherSession.login("12-14-2525", MarketplaceFixture.password());
         assertEquals(1, race(
                 () -> { sellerClient.submitApplication(seller.id(), application()); return true; },
                 () -> { otherSession.submitApplication(seller.id(), application()); return true; }));
