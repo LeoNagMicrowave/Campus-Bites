@@ -19,6 +19,9 @@ public final class AppWindow extends JFrame {
     private JPanel shell, sidebar;
     private String currentPage = "";
     private long updateCount;
+    private Notifications.Summary notes = Notifications.Summary.NONE;
+    private javax.swing.Timer notesTimer;
+    private long notesRequest;
     private static final java.util.prefs.Preferences PREFS = java.util.prefs.Preferences.userNodeForPackage(AppWindow.class);
     private boolean collapsed = PREFS.getBoolean("sidebarCollapsed", true);
     private static final ImageIcon BEAR = loadBear();
@@ -59,6 +62,7 @@ public final class AppWindow extends JFrame {
     public long sessionGeneration() { return sessionGeneration; }
 
     private void showLogin() {
+        stopNotes();
         service.logout(); FoodArt.clearCache(); ++sessionGeneration;
         ++screenVersion; user = null;
         root.removeAll(); pages.removeAll(); navigation.clear();
@@ -88,8 +92,8 @@ public final class AppWindow extends JFrame {
         greeting.setFont(Theme.BODY.deriveFont(14f)); greeting.setForeground(Theme.MUTED);
         greeting.setToolTipText(user.fullName());
         updates = new CountButton(account.isAdmin() ? "refresh" : "bell", account.isAdmin() ? "Refresh" : "Order updates",
-                () -> navigate(account.isAdmin() ? "Dashboard" : "My Orders"));
-        if (!account.isAdmin()) updates.setToolTipText("Pending incoming orders and orders ready for your pickup");
+                () -> { if (account.isAdmin()) navigate("Dashboard"); else showNotifications(); });
+        if (!account.isAdmin()) updates.setToolTipText("Notifications");
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0)); right.setOpaque(false);
         right.add(greeting); right.add(updates);
         JPanel rightTop = new JPanel(new BorderLayout()); rightTop.setOpaque(false); rightTop.add(right, BorderLayout.NORTH);
@@ -97,19 +101,34 @@ public final class AppWindow extends JFrame {
         center.add(header, BorderLayout.NORTH); center.add(pages);
         shell.add(center); root.add(shell, "dashboard"); rootLayout.show(root, "dashboard");
         navigate(account.isAdmin() ? "Dashboard" : "Home / Browse"); root.revalidate(); root.repaint();
+        stopNotes(); notes = Notifications.Summary.NONE;
+        if (!account.isAdmin()) {
+            // Check for new orders and messages every 15 seconds, even when the student stays on one page.
+            notesTimer = new javax.swing.Timer(15_000, e -> refreshNotifications());
+            notesTimer.start();
+        }
     }
+
+    private void stopNotes() { if (notesTimer != null) { notesTimer.stop(); notesTimer = null; } ++notesRequest; }
 
     public void navigate(String page) {
         if (user == null) return;
         long version = ++screenVersion, generation = sessionGeneration;
         selectNavigation(page);
-        showContent(Theme.empty("One moment…", "Refreshing your campus information.", null, null), page);
+        // Keep the current page on screen while the next one loads. Only show "One moment…" if loading
+        // takes a while; swapping in a placeholder every time made each click flash.
+        javax.swing.Timer slow = new javax.swing.Timer(400, e -> {
+            if (generation == sessionGeneration && version == screenVersion)
+                showContent(Theme.empty("One moment…", "Refreshing your campus information.", null, null), page);
+        });
+        slow.setRepeats(false); slow.start();
         Tasks.run(this, () -> {
             User fresh = service.currentUser();
             String seller = fresh != null && !fresh.isAdmin() && !fresh.isSuspended() && page.equals("Sell Food")
                     ? service.sellerStatus(fresh.id()).status() : "";
             return new Route(fresh, seller);
         }, route -> {
+            slow.stop();
             if (generation != sessionGeneration || version != screenVersion) return;
             if (route.user() == null) { showLogin(); return; }
             user = route.user();
@@ -117,6 +136,7 @@ public final class AppWindow extends JFrame {
             if (user.isAdmin()) {
                 if (!navigation.containsKey(page)) { navigate("Dashboard"); return; }
                 JComponent adminPage = switch (page) {
+                    case "Students" -> new AdminStudentsPanel(this);
                     case "Seller Applications" -> new AdminApplicationsPanel(this);
                     case "Food Listings" -> new AdminListingsPanel(this);
                     case "Orders" -> new AdminOrdersPanel(this);
@@ -135,11 +155,8 @@ public final class AppWindow extends JFrame {
             default -> Theme.empty("Page unavailable", "Choose a section from the sidebar.", null, null);
             };
             showContent(content, page.equals("Sell Food") && route.sellerStatus().equals("APPROVED") ? "Your shop" : page);
-            long actor = user.id();
-            Tasks.run(this, () -> appUpdates(actor), count -> {
-                if (user != null && user.id() == actor && screenVersion == version) setUpdates(count);
-            });
-        });
+            refreshNotifications();
+        }, slow::stop);
     }
 
     private record Route(User user, String sellerStatus) {}
@@ -158,12 +175,56 @@ public final class AppWindow extends JFrame {
                 : "borderColor:#f1ece3; hoverBackground:#e9e2d6; hoverBorderColor:#e9e2d6; pressedBackground:#e2d9ca; focusedBorderColor:#6b5e52");
     }
 
-    private void setUpdates(long count) {
-        updateCount = count;
-        updates.setCount(count);
-        updates.setToolTipText(count == 0 ? "No order updates" : count + " order update" + (count == 1 ? "" : "s") + " · open My orders");
-        JButton orders = navigation.get("My Orders");
-        if (orders instanceof NavButton nav) nav.setDot(count > 0);
+    /** Reloads the bell in the background. Quiet on purpose: a failed check just waits for the next one. */
+    void refreshNotifications() {
+        if (user == null || user.isAdmin() || user.isSuspended()) return;
+        long actor = user.id(), token = ++notesRequest, generation = sessionGeneration;
+        new SwingWorker<Notifications.Summary, Void>() {
+            @Override protected Notifications.Summary doInBackground() { return Notifications.load(AppWindow.this, actor); }
+            @Override protected void done() {
+                if (token != notesRequest || generation != sessionGeneration || user == null || user.id() != actor) return;
+                try { setNotes(get()); } catch (Exception ignored) { }
+            }
+        }.execute();
+    }
+
+    private void setNotes(Notifications.Summary summary) {
+        notes = summary; updateCount = summary.total();
+        updates.setCount(summary.total());
+        updates.setToolTipText(summary.total() == 0 ? "Notifications · all caught up" : "Notifications · " + summary.total() + " new");
+        dot("My Orders", summary.orders() > 0);
+        dot("Sell Food", summary.sales() > 0);
+        dot("Messages", summary.messages() > 0);
+    }
+
+    private void dot(String page, boolean on) { if (navigation.get(page) instanceof NavButton nav) nav.setDot(on); }
+
+    /** Opens the dropdown under the bell with fresh results. */
+    private void showNotifications() {
+        if (user == null || user.isAdmin()) return;
+        long actor = user.id(), generation = sessionGeneration;
+        updates.setEnabled(false);
+        new SwingWorker<Notifications.Summary, Void>() {
+            @Override protected Notifications.Summary doInBackground() { return Notifications.load(AppWindow.this, actor); }
+            @Override protected void done() {
+                updates.setEnabled(true);
+                if (generation != sessionGeneration || user == null || user.id() != actor) return;
+                Notifications.Summary summary;
+                try { summary = get(); } catch (Exception failed) { summary = notes; }
+                setNotes(summary);
+                JPopupMenu menu = Notifications.popup(summary, AppWindow.this::openNotification);
+                Dimension size = menu.getPreferredSize();
+                menu.show(updates, updates.getWidth() - size.width, updates.getHeight() + 8);
+            }
+        }.execute();
+    }
+
+    private void openNotification(Notifications.Item item) {
+        switch (item.kind()) {
+            case ORDER_IN -> navigate("Sell Food");      // opens on the Incoming orders tab
+            case PICKUP -> navigate("My Orders");
+            case MESSAGE -> conversation(item.target(), null);
+        }
     }
 
     /** The sidebar: a 76px icon rail by default, 240px with labels when expanded. The choice is remembered. */
@@ -197,7 +258,9 @@ public final class AppWindow extends JFrame {
         for (String page : sections) {
             NavButton button = new NavButton(label(page), page, () -> navigate(page), item);
             navStyle(button, page.equals(currentPage));
-            if (page.equals("My Orders")) button.setDot(updateCount > 0);
+            if (page.equals("My Orders")) button.setDot(notes.orders() > 0);
+            if (page.equals("Sell Food")) button.setDot(notes.sales() > 0);
+            if (page.equals("Messages")) button.setDot(notes.messages() > 0);
             bar.add(button); navigation.put(page, button);
             bar.add(Box.createVerticalStrut(6));
         }
@@ -353,13 +416,6 @@ public final class AppWindow extends JFrame {
         root.removeAll(); pages.removeAll(); navigation.clear(); FoodArt.clearCache();
         root.add(new RestrictedPanel(this, account), "restricted"); rootLayout.show(root, "restricted");
         root.revalidate(); root.repaint();
-    }
-
-    private long appUpdates(long actor) {
-        long incoming = service.sellerStatus(actor).status().equals("APPROVED")
-                ? service.sellerOrders(actor).stream().filter(o -> o.status() == com.campusbites.model.OrderStatus.PENDING).count() : 0;
-        return incoming
-                + service.buyerOrders(actor).stream().filter(o -> o.status() == com.campusbites.model.OrderStatus.READY_FOR_PICKUP).count();
     }
 
     public void showContent(JComponent component, String heading) {
