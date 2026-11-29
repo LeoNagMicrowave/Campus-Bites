@@ -183,7 +183,14 @@ public final class MessagingPanel extends JPanel {
         JPanel text = new JPanel(new BorderLayout(0, 3)); text.setOpaque(false);
         JPanel line1 = new JPanel(new BorderLayout(8, 0)); line1.setOpaque(false);
         JLabel name = Theme.label(MarketplacePanel.firstAndInitial(contact.user().fullName())); name.setFont(Theme.BOLD.deriveFont(15f));
-        line1.add(name); if (contact.last() != null) line1.add(Theme.caption(When.shortStamp(contact.last().sentAt())), BorderLayout.EAST);
+        boolean unread = !selected && contact.last() != null && contact.last().senderId() == contact.user().id()
+                && contact.last().id() > Notifications.lastSeen(app, actor, contact.user().id());
+        if (unread) {
+            JLabel dot = new JLabel("●"); dot.setForeground(Theme.YELLOW_DEEP); dot.setFont(Theme.BODY.deriveFont(10f));
+            JPanel nameLine = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); nameLine.setOpaque(false);
+            nameLine.add(name); nameLine.add(dot); line1.add(nameLine);
+        } else line1.add(name);
+        if (contact.last() != null) line1.add(Theme.caption(When.shortStamp(contact.last().sentAt())), BorderLayout.EAST);
         text.add(line1, BorderLayout.NORTH);
         String preview = contact.last() == null ? "No messages yet" : (contact.last().senderId() == actor ? "You: " : "") + contact.last().text().replace('\n', ' ');
         text.add(Theme.muted(preview), BorderLayout.SOUTH);
@@ -233,6 +240,8 @@ public final class MessagingPanel extends JPanel {
             if (token != request || !current()) return;
             header(chat); pin(chat);
             if (chat.messages().size() != shown) { render(chat); shown = chat.messages().size(); }
+            // The student is looking at this conversation, so its messages count as read.
+            if (Notifications.markSeen(app, actor, selected, chat.messages())) { app.refreshNotifications(); contacts.repaint(); }
         });
     }
 
