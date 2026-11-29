@@ -61,6 +61,19 @@ Sign in using the administrator username or email. Change the password under **A
 
 Fresh data folders contain no demo accounts, administrator credentials, or sample listings. Seller approval applies to the seller, rather than each individual listing. Rejected applicants can submit a new application.
 
+## Demo data
+
+For presentations, create a separate demo marketplace with placeholder students, eight listings, orders in every stage and a few conversations:
+
+```bash
+./gradlew :app:seedDemo
+./gradlew :app:run -PdataDir=$HOME/campus-bites-demo --console=plain
+```
+
+Every demo account's password is `password123`: `admin`, `shan@ciit.edu.ph` (buyer), `ria@`, `bea@`, `carlo@`, `mika@` (sellers) and `josh@` (pending seller application). The demo uses its own folder, so your real marketplace is untouched. To start over, delete `~/campus-bites-demo` and run `seedDemo` again; `-PdataDir=<empty folder>` picks a different folder.
+
+To show food photos, put JPG or PNG files named after the listings in a folder and pass it with `-Pphotos=<folder>`: `chicken-adobo-rice`, `pancit-canton`, `pork-siomai`, `turon`, `banana-cue`, `iced-spanish-latte`, `calamansi-juice`, `leche-flan` (for example `turon.jpg`). Sellers can also add or change a photo at any time from Sell food → Edit → Add a photo.
+
 ## Open in NetBeans
 
 1. Choose **File > Open Project** and select the repository root containing `settings.gradle`.

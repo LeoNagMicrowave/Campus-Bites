@@ -16,20 +16,26 @@ public final class SellerPanel extends JPanel {
     public SellerPanel(AppWindow app) {
         super(new BorderLayout(0, 12)); this.app = app;
         actor = app.user().id(); screen = app.screenVersion();
-        JPanel heading = new JPanel(new BorderLayout());
+        setOpaque(false);
+        JPanel heading = new JPanel(new BorderLayout()); heading.setOpaque(false);
         JPanel overview = Theme.column();
-        JLabel shop = Theme.heading(app.user().fullName() + "'s shop", 24);
-        overview.add(shop); overview.add(Theme.label("Made on campus. Managed by you.")); heading.add(overview);
+        JLabel shop = Theme.heading(app.user().fullName() + "'s shop", 22);
+        overview.add(shop); overview.add(Box.createVerticalStrut(2)); overview.add(Theme.muted("Made on campus. Managed by you.")); heading.add(overview);
         Tasks.run(this, () -> app.service().sellerStatus(actor), profile -> {
             if (current()) shop.setText(profile.shopName() == null || profile.shopName().isBlank()
                     ? app.user().fullName() + "'s shop" : profile.shopName());
         });
-        heading.add(Theme.primary("+ Add listing", () -> app.edit(null)), BorderLayout.EAST);
+        JPanel addHolder = new JPanel(new GridBagLayout()); addHolder.setOpaque(false);
+        addHolder.add(Theme.primary("+ Add listing", () -> app.edit(null)));
+        heading.add(addHolder, BorderLayout.EAST);
         add(heading, BorderLayout.NORTH);
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Incoming orders", new OrdersPanel(app, true, false));
-        JPanel listingPage = new JPanel(new BorderLayout(0, 10));
-        listingPage.add(Theme.row(Theme.heading("Your food listings", 21), refreshButton), BorderLayout.NORTH);
+        JPanel listingPage = new JPanel(new BorderLayout(0, 12)); listingPage.setOpaque(false);
+        JPanel listingTop = new JPanel(new BorderLayout()); listingTop.setOpaque(false);
+        listingTop.add(Theme.muted("Hidden and out-of-stock listings don't show on Browse food."), BorderLayout.WEST);
+        listingTop.add(refreshButton, BorderLayout.EAST);
+        listingPage.add(listingTop, BorderLayout.NORTH);
         listingPage.add(Theme.scroll(listings)); tabs.addTab("My listings", listingPage);
         add(tabs); refresh();
     }
@@ -45,20 +51,34 @@ public final class SellerPanel extends JPanel {
             listings.removeAll();
             if (found.isEmpty()) listings.add(Theme.empty("Your kitchen is waiting", "Share your first meal, snack, drink or dessert with fellow students.", "+ Add listing", () -> app.edit(null)));
             for (Product product : found) {
-                Theme.Card card = new Theme.Card();
-                card.add(new FoodArt(product.imagePath(), product.category(), 140, 110), BorderLayout.WEST);
+                Theme.Card card = new Theme.Card(new BorderLayout(18, 0), Theme.WHITE);
+                card.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 18));
+                FoodArt art = new FoodArt(product.imagePath(), product.category(), 112, 92).radius(10);
+                art.setPreferredSize(new Dimension(112, 92));
+                card.add(art, BorderLayout.WEST);
                 JPanel description = Theme.column();
-                JLabel name = Theme.heading(product.name(), 20); name.putClientProperty("html.disable", true);
-                description.add(name); description.add(Theme.heading(Money.format(product.priceCentavos()), 18));
-                description.add(Theme.label(product.category() + " · " + product.stock() + " in stock"));
-                description.add(Theme.status(product.hidden() ? "Hidden" : product.stock() == 0 ? "Out of stock" : "Visible"));
+                JPanel titleLine = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0)); titleLine.setOpaque(false);
+                titleLine.setBorder(BorderFactory.createEmptyBorder(0, -10, 0, 0));
+                JLabel name = Theme.label(product.name()); name.setFont(Theme.BOLD.deriveFont(16f)); name.putClientProperty("html.disable", true);
+                titleLine.add(name); titleLine.add(Theme.status(product.hidden() ? "Hidden" : product.stock() == 0 ? "Out of stock" : "Visible"));
+                description.add(titleLine); description.add(Box.createVerticalStrut(4));
+                JLabel price = Theme.label(Money.whole(product.priceCentavos())); price.setFont(Theme.DISPLAY.deriveFont(19f));
+                description.add(price); description.add(Box.createVerticalStrut(2));
+                description.add(Theme.muted(product.category() + "  ·  " + product.stock() + " in stock  ·  "
+                        + String.join(", ", product.pickupLocations().stream().map(MarketplacePanel::shortSpot).toList())));
                 if (product.hidden()) {
-                    JTextArea reason = Theme.prose("Administrator feedback: " + product.moderationReason());
-                    reason.setRows(2); description.add(reason);
+                    JTextArea reason = Theme.prose("Admin feedback: " + product.moderationReason());
+                    reason.setForeground(Theme.RED); reason.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0)); description.add(reason);
                 }
-                JButton edit = Theme.button("Edit", () -> app.edit(product)), remove = Theme.button("Remove", () -> remove(product));
-                edit.setEnabled(!busy); remove.setEnabled(!busy); description.add(Theme.row(edit, remove));
-                card.add(description); card.setMaximumSize(new Dimension(Integer.MAX_VALUE, product.hidden() ? 275 : 220));
+                JPanel middle = new JPanel(new BorderLayout()); middle.setOpaque(false); middle.add(description, BorderLayout.CENTER);
+                card.add(middle);
+                JButton edit = Theme.button("Edit", () -> app.edit(product)), remove = Theme.danger("Remove", () -> remove(product));
+                edit.setIcon(Icons.of("edit", 15)); edit.setIconTextGap(6);
+                edit.setEnabled(!busy); remove.setEnabled(!busy);
+                JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0)); buttons.setOpaque(false); buttons.add(edit); buttons.add(remove);
+                JPanel buttonsHolder = new JPanel(new GridBagLayout()); buttonsHolder.setOpaque(false); buttonsHolder.add(buttons);
+                card.add(buttonsHolder, BorderLayout.EAST);
+                card.setMaximumSize(new Dimension(Integer.MAX_VALUE, product.hidden() ? 160 : 122));
                 listings.add(card); listings.add(Box.createVerticalStrut(12));
             }
             listings.revalidate(); listings.repaint();

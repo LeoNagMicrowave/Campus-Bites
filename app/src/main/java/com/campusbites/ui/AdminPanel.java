@@ -39,6 +39,7 @@ public final class AdminPanel extends JPanel implements Tasks.FailureFeedback {
         if (section.equals("Dashboard")) { dashboard(); return; }
         search.putClientProperty("JTextField.placeholderText", "Search " + section.toLowerCase());
         search.getAccessibleContext().setAccessibleName("Search " + section);
+        Theme.searchField(search); search.setPreferredSize(new Dimension(360, 42));
         String[] options = switch (section) {
             case "Students" -> new String[]{"All statuses", "Active", "Suspended", "Approved sellers", "Unverified buyers"};
             case "Seller Applications" -> new String[]{"All statuses", "Pending", "Approved", "Rejected"};
@@ -48,7 +49,9 @@ public final class AdminPanel extends JPanel implements Tasks.FailureFeedback {
         };
         for (String option : options) status.addItem(option);
         JPanel controls = new JPanel(new BorderLayout(8, 8));
-        controls.add(search); JPanel filters = Theme.row(status);
+        JPanel searchWrap = new JPanel(new BorderLayout()); searchWrap.setOpaque(false);
+        searchWrap.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0)); searchWrap.add(search, BorderLayout.WEST);
+        controls.add(searchWrap); JPanel filters = Theme.row(status);
         if (section.equals("Food Listings")) filters.add(category);
         filters.add(refresh); controls.add(filters, BorderLayout.EAST);
         add(controls, BorderLayout.NORTH);
@@ -56,7 +59,7 @@ public final class AdminPanel extends JPanel implements Tasks.FailureFeedback {
         table.setAutoCreateRowSorter(true); table.setFillsViewportHeight(true);
         Theme.table(table);
         table.getSelectionModel().addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) showSelection(); });
-        JScrollPane tableScroll = new JScrollPane(table); tableScroll.setMinimumSize(new Dimension(300, 150));
+        JScrollPane tableScroll = Theme.tableScroll(table); tableScroll.setMinimumSize(new Dimension(300, 150));
         JScrollPane detailScroll = Theme.scroll(details); detailScroll.setMinimumSize(new Dimension(300, 180));
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, tableScroll, detailScroll);
         split.setResizeWeight(.50); split.setDividerLocation(.50); split.setBorder(BorderFactory.createEmptyBorder());
@@ -163,7 +166,7 @@ public final class AdminPanel extends JPanel implements Tasks.FailureFeedback {
         } else if (item instanceof Order o) {
             content.add(Theme.heading("Order #" + o.id() + " · " + o.status(), 22));
             content.add(text(o.productName() + "\nBuyer: " + o.buyerName() + "\nSeller: " + o.sellerName() + "\nQuantity: " + o.quantity() + "\nUnit price: " + Money.format(o.unitPriceCentavos()) + "\nTotal: " + Money.format(o.totalPriceCentavos()) + "\nPickup: " + o.pickupLocation() + "\nPickup time: " + (o.pickupTime() == null ? "Not confirmed" : o.pickupTime()) + "\nPlaced: " + o.createdAt()));
-            content.add(Theme.badge("Read-only monitoring · Buyer and seller manage fulfillment", Theme.BLUE));
+            content.add(Theme.badge("Read-only monitoring · Buyer and seller manage fulfillment", Theme.BROWN));
             User buyer = students.get(o.buyerId()), seller = students.get(o.sellerId());
             if ((buyer != null && buyer.isSuspended()) || (seller != null && seller.isSuspended())) {
                 content.add(Theme.prose("Account restriction affects this order. Reservations remain held. Suspended participants cannot act until reactivated; administrators cannot override fulfillment."));
@@ -172,6 +175,7 @@ public final class AdminPanel extends JPanel implements Tasks.FailureFeedback {
             content.add(Theme.heading(log.action(), 22)); content.add(text("Administrator: " + log.adminName() + " (#" + log.adminId() + ")\nTarget: " + log.targetType() + " #" + log.targetId() + "\nDate: " + log.createdAt() + "\nReason: " + (log.reason() == null ? "—" : log.reason())));
         }
         card.add(content, BorderLayout.NORTH); details.add(card, BorderLayout.NORTH); details.revalidate(); details.repaint();
+        SwingUtilities.invokeLater(() -> details.scrollRectToVisible(new java.awt.Rectangle(0, 0, 1, 1)));
     }
     private JButton action(String label, Runnable task) { JButton button = Theme.primary(label, task); button.setEnabled(!busy); return button; }
     private void moderateUser(User u) {
@@ -220,18 +224,36 @@ public final class AdminPanel extends JPanel implements Tasks.FailureFeedback {
         });
     }
     private void dashboard() {
-        JPanel body = new JPanel(new BorderLayout(16, 16)); body.add(Theme.row(Theme.heading("Campus at a glance", 27), refresh), BorderLayout.NORTH);
-        JPanel grid = new JPanel(new GridLayout(0, 3, 16, 16)); body.add(grid, BorderLayout.CENTER);
+        JPanel body = new JPanel(new BorderLayout(16, 18)); body.setOpaque(false);
+        JPanel head = Theme.column();
+        head.add(Theme.heading("Today on campus", 22));
+        head.add(Theme.muted("Dark tiles need you. Use the refresh button in the header for the latest numbers."));
+        body.add(head, BorderLayout.NORTH);
+        JPanel grid = new JPanel(new GridLayout(0, 3, 16, 16)); grid.setOpaque(false);
+        JPanel stack = new JPanel(new BorderLayout(0, 18)); stack.setOpaque(false);
+        stack.add(grid, BorderLayout.NORTH); body.add(stack, BorderLayout.CENTER);
         add(Theme.scroll(body));
         Tasks.run(this, () -> app.service().dashboardCounts(actor), totals -> {
             if (!current()) return;
             String[] labels = {"Registered students", "Verified sellers", "Pending applications", "Available listings", "Pending orders", "Completed orders"};
+            String[] pages = {"Students", "Seller Applications", "Seller Applications", "Food Listings", "Orders", "Orders"};
             int[] values = {totals.students(), totals.approvedSellers(), totals.pendingApplications(), totals.activeProducts(), totals.pendingOrders(), totals.completedOrders()};
             for (int i = 0; i < labels.length; i++) {
-                Theme.Card card = new Theme.Card(); JPanel column = Theme.column(); column.add(Theme.heading(Integer.toString(values[i]), 36)); column.add(new JLabel(labels[i])); card.add(column); grid.add(card);
+                boolean attention = (i == 2) && values[i] > 0;
+                Theme.Card card = new Theme.Card(new BorderLayout(0, 4), attention ? Theme.INK : Theme.WHITE).hoverable();
+                card.setBorder(BorderFactory.createEmptyBorder(18, 22, 22, 22));
+                JLabel number = Theme.heading(Integer.toString(values[i]), 44);
+                JLabel label = new JLabel(labels[i]); label.setFont(Theme.MEDIUM.deriveFont(13.5f));
+                JLabel open = Theme.muted("Open " + pages[i] + " →");
+                if (attention) { number.setForeground(Theme.CREAM); label.setForeground(Theme.CREAM); open.setForeground(Theme.YELLOW); }
+                card.add(number, BorderLayout.NORTH); card.add(label); card.add(open, BorderLayout.SOUTH);
+                String page = pages[i];
+                card.addMouseListener(new java.awt.event.MouseAdapter() { @Override public void mouseClicked(java.awt.event.MouseEvent e) { app.navigate(page); } });
+                grid.add(card);
             }
             JTextArea note = text("Registered students and verified sellers include suspended accounts. Available listings meet account, approval, moderation, removal and stock requirements. Order counts preserve all existing transactions.");
-            body.add(note, BorderLayout.SOUTH); body.revalidate(); body.repaint();
+            note.setForeground(Theme.MUTED); note.setFont(Theme.SMALL.deriveFont(12.5f));
+            stack.add(note, BorderLayout.CENTER); body.revalidate(); body.repaint();
         });
     }
     private void settings() {

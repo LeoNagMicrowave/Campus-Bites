@@ -68,7 +68,7 @@ class SwingSmokeTest {
                 java.awt.Point bottom = SwingUtilities.convertPoint(settings, 0, settings.getHeight(), app.getContentPane());
                 assertTrue(bottom.y <= app.getContentPane().getHeight(), "Admin navigation must fit the window");
                 assertTrue(buttonExact("Log out").isShowing());
-                assertTrue(visibleButtonsContaining("Sell Food").isEmpty());
+                assertTrue(visibleButtonsContaining("Sell food").isEmpty());
                 return null;
             });
         } finally {
@@ -132,7 +132,7 @@ class SwingSmokeTest {
                 buttonContaining("Log in").doClick();
                 return null;
             });
-            await(() -> app.user() != null && !visibleButtonsContaining("Take a look").isEmpty());
+            await(() -> app.user() != null && !visibleButtonsContaining("Reserve").isEmpty());
             assertEquals(buyer.id(), edt(() -> app.user().id()).longValue());
             capture("campus-bites-1280x800.png", 1280, 800);
             capture("campus-bites-1024x650.png", 1024, 650);
@@ -150,7 +150,7 @@ class SwingSmokeTest {
             adminClient.suspendUser(administrator.id(), buyer.id(), "Campus identity review required");
             edt(() -> { buttonContaining("Place Order").doClick(); return null; });
             await(() -> hasPanel("RestrictedPanel"));
-            assertTrue(edt(() -> visibleButtonsContaining("Home / Browse").isEmpty()));
+            assertTrue(edt(() -> visibleButtonsContaining("Browse food").isEmpty()));
             assertTrue(edt(() -> visible(JTextArea.class).stream().anyMatch(area -> area.getText().contains("Campus identity review required"))));
             capture("campus-bites-restricted-1024x650.png", 1024, 650);
             assertTrue(adminClient.adminOrders(administrator.id()).isEmpty());
@@ -171,11 +171,11 @@ class SwingSmokeTest {
             assertEquals(1, service.buyerOrders(buyer.id()).size());
             assertEquals(6, service.product(meal.id()).stock());
 
-            for (String page : List.of("History", "Sell Food", "Profile", "Messages", "Home / Browse")) {
+            for (String page : List.of("History", "Sell food", "Profile", "Messages", "Browse food")) {
                 edt(() -> { buttonExact(page).doClick(); return null; });
                 String expected = switch (page) {
                     case "History" -> "HistoryPanel";
-                    case "Sell Food" -> "SellerApplicationPanel";
+                    case "Sell food" -> "SellerApplicationPanel";
                     case "Profile" -> "ProfilePanel";
                     case "Messages" -> "MessagingPanel";
                     default -> "MarketplacePanel";
@@ -187,23 +187,23 @@ class SwingSmokeTest {
                 }
             }
 
-            edt(() -> { buttonExact("Sell Food").doClick(); return null; });
-            await(() -> hasPanel("SellerApplicationPanel") && !visibleButtonsContaining("Submit seller application").isEmpty());
+            edt(() -> { buttonExact("Sell food").doClick(); return null; });
+            await(() -> hasPanel("SellerApplicationPanel") && !visibleButtonsContaining("Submit application").isEmpty());
             capture("campus-bites-application-1024x650.png", 1024, 650);
             edt(() -> {
                 visible(JTextField.class).stream().filter(JTextField::isEditable).findFirst().orElseThrow().setText("Bea's Bake Shop");
                 visible(JTextArea.class).stream().filter(JTextArea::isEditable).findFirst().orElseThrow().setText("I would like to share homemade baked snacks.");
                 visible(JCheckBox.class).stream().filter(box -> box.getText().equals("Desserts") || box.getText().startsWith("I agree")).forEach(AbstractButton::doClick);
-                buttonExact("Submit seller application").doClick(); return null;
+                buttonExact("Submit application").doClick(); return null;
             });
-            await(() -> visible(JLabel.class).stream().anyMatch(label -> "PENDING".equals(label.getText())));
+            await(() -> visible(JLabel.class).stream().anyMatch(label -> "Pending".equals(label.getText())));
             assertEquals("PENDING", service.sellerStatus(buyer.id()).status());
 
             edt(() -> { app.conversation(seller.id(), meal.id()); return null; });
             await(() -> hasPanel("MessagingPanel"));
             edt(() -> {
                 visible(JTextArea.class).stream().filter(JTextArea::isEditable).findFirst().orElseThrow().setText("See you at the lobby!");
-                buttonExact("Send message").doClick();
+                buttonExact("Send").doClick();
                 return null;
             });
             await(() -> visible(JTextArea.class).stream().filter(area -> !area.isEditable())
@@ -215,7 +215,7 @@ class SwingSmokeTest {
             await(() -> hasPanel("ProfilePanel"));
             edt(() -> {
                 visible(JTextField.class).get(0).setText("Bea Updated");
-                buttonExact("Save display name").doClick();
+                buttonExact("Save name").doClick();
                 return null;
             });
             await(() -> app.user().fullName().equals("Bea Updated"));
@@ -230,7 +230,7 @@ class SwingSmokeTest {
                 buttonContaining("Log in").doClick(); return null;
             });
             await(() -> app.user() != null && app.user().id() == seller.id() && hasPanel("MarketplacePanel"));
-            edt(() -> { buttonExact("Sell Food").doClick(); return null; });
+            edt(() -> { buttonExact("Sell food").doClick(); return null; });
             await(() -> hasPanel("SellerPanel") && !visibleButtonsContaining("Accept order").isEmpty());
             capture("campus-bites-seller-1024x650.png", 1024, 650);
             edt(() -> { buttonExact("+ Add listing").doClick(); return null; });
@@ -348,7 +348,7 @@ class SwingSmokeTest {
             app.validate();
             assertEquals(width, app.getWidth()); assertEquals(height, app.getHeight());
             if (app.user() != null && !app.user().isAdmin() && !app.user().isSuspended()) {
-                assertTrue(buttonExact("Home / Browse").isShowing());
+                assertTrue(buttonExact("Browse food").isShowing());
                 assertTrue(buttonExact("Profile").getWidth() > 0);
             } else if (app.user() != null && app.user().isAdmin()) {
                 JButton last = buttonExact("Admin Settings");

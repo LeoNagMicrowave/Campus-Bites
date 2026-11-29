@@ -67,6 +67,9 @@ public final class MarketplaceService {
         }
     }
 
+    /** The folder holding this marketplace's database and pictures (read-only use by the UI). */
+    public java.nio.file.Path dataDirectory() { return database.directory(); }
+
     public static MarketplaceService openDefault() {
         String location = System.getenv("CAMPUS_BITES_DATA_DIR");
         String allowed = AppConfig.schoolDomains();

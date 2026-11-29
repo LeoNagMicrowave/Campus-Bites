@@ -47,36 +47,51 @@ public final class FoodArt extends JComponent {
             }.execute();
         }
     }
+    private Color well;
+    private String tag;
+    private boolean warn;
+    private int radius = 10;
+    /** Background behind the food icon; null uses the category's pastel tile. */
+    public void setWell(Color color) { well = color; repaint(); }
+    /** Small label in the top-left corner, such as "12 left". Warn paints it yellow. */
+    public FoodArt tag(String text, boolean warning) { tag = text; warn = warning; repaint(); return this; }
+    public FoodArt radius(int value) { radius = value; repaint(); return this; }
+
+    public static Color tint(String category) {
+        return switch (category == null ? "" : category) {
+            case "Snacks" -> Theme.TILE_SNACKS;
+            case "Drinks" -> Theme.TILE_DRINKS;
+            case "Desserts" -> Theme.TILE_DESSERTS;
+            default -> Theme.TILE_MEALS;
+        };
+    }
+
     @Override protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         int w = getWidth(), h = getHeight();
-        g.setColor("Drinks".equals(category) ? new Color(217, 232, 242) : new Color(250, 224, 200));
-        g.fillRoundRect(0, 0, w, h, 20, 20);
+        java.awt.geom.RoundRectangle2D frame = new java.awt.geom.RoundRectangle2D.Float(0, 0, w, h, radius, radius);
         if (photo != null) {
-            double scale = Math.min((double) w / photo.getWidth(), (double) h / photo.getHeight());
-            int iw = (int) (photo.getWidth() * scale), ih = (int) (photo.getHeight() * scale);
-            g.drawImage(photo, (w-iw)/2, (h-ih)/2, iw, ih, null);
+            // Cover the frame (crop, never letterbox) inside a rounded clip.
+            Shape keep = g.getClip(); g.clip(frame);
+            double scale = Math.max((double) w / photo.getWidth(), (double) h / photo.getHeight());
+            int iw = (int) Math.ceil(photo.getWidth() * scale), ih = (int) Math.ceil(photo.getHeight() * scale);
+            g.drawImage(photo, (w - iw) / 2, (h - ih) / 2, iw, ih, null);
+            g.setClip(keep);
         } else {
-            g.translate(w / 2.0, h / 2.0);
-            double scale = Math.min(w / 210.0, h / 140.0); g.scale(scale, scale);
-            g.setStroke(new BasicStroke(3));
-            if ("Drinks".equals(category)) {
-                g.setColor(Theme.WHITE); g.fillRoundRect(-32, -45, 64, 100, 12, 12);
-                g.setColor(Theme.INK); g.drawRoundRect(-32, -45, 64, 100, 12, 12);
-                g.setColor(new Color(135, 83, 53)); g.fillRoundRect(-26, -22, 52, 70, 8, 8);
-                g.setColor(Theme.RED); g.drawLine(10, 0, 28, -65);
-            } else {
-                g.setColor(Theme.WHITE); g.fillOval(-85, -45, 170, 100);
-                g.setColor(Theme.INK); g.drawOval(-85, -45, 170, 100);
-                g.setColor("Desserts".equals(category) ? new Color(152, 107, 173) : new Color(209, 140, 57));
-                for (int i = 0; i < 3; i++) {
-                    g.fillRoundRect(-57+i*37, -25+(i%2)*15, 47, 48, 18, 18);
-                    g.setColor(Theme.INK); g.drawRoundRect(-57+i*37, -25+(i%2)*15, 47, 48, 18, 18);
-                    g.setColor("Desserts".equals(category) ? new Color(152, 107, 173) : new Color(209, 140, 57));
-                }
-                g.setColor(Theme.GREEN); g.fillOval(-40, -34, 20, 11); g.fillOval(29, 20, 22, 10);
-            }
+            g.setColor(well != null ? well : tint(category)); g.fill(frame);
+            int side = Math.min(w, h); int icon = Math.max(16, Math.min(52, side < 90 ? side * 46 / 100 : side * 36 / 100));
+            new Icons(category == null || category.isBlank() ? "bag" : category, icon, Theme.INK, icon > 30 ? 1.5f : 1.9f)
+                    .paintIcon(this, g, (w - icon) / 2, (h - icon) / 2);
+        }
+        if (tag != null) {
+            g.setFont(Theme.MEDIUM.deriveFont(12f));
+            FontMetrics m = g.getFontMetrics();
+            int tw = m.stringWidth(tag) + 16, th = 20, tx = 8, ty = 8;
+            g.setColor(warn ? Theme.YELLOW : Theme.WHITE); g.fillRoundRect(tx, ty, tw, th, 6, 6);
+            g.setColor(Theme.INK); g.drawString(tag, tx + 8, ty + (th + m.getAscent() - m.getDescent()) / 2);
         }
         g.dispose();
     }

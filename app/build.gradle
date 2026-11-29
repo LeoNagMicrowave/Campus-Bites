@@ -40,3 +40,16 @@ tasks.named('run') {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+// Demo marketplace for classroom presentations: ./gradlew :app:seedDemo
+// Optional: -PdataDir=<empty folder> (default ~/campus-bites-demo) and -Passets=<folder with food/ and users/>
+// (default: the assets folder in the project root, when it exists).
+tasks.register('seedDemo', JavaExec) {
+    group = 'application'
+    description = 'Creates a demo marketplace with placeholder students, listings, orders and messages.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.campusbites.demo.DemoData'
+    args providers.gradleProperty('dataDir').orElse(providers.systemProperty('user.home').map { it + '/campus-bites-demo' }).get(),
+            providers.gradleProperty('assets').orElse(providers.gradleProperty('photos'))
+                    .getOrElse(rootProject.file('assets').exists() ? rootProject.file('assets').absolutePath : '')
+}

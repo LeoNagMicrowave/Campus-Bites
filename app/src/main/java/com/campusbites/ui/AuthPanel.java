@@ -13,37 +13,46 @@ public final class AuthPanel extends JPanel implements Tasks.FailureFeedback {
     private final JLabel feedback = Theme.label(" ");
     @Override public void failed(String message) { feedback.setForeground(Theme.RED); feedback.setText(message); feedback.setToolTipText(message); }
     public AuthPanel(MarketplaceService service, Consumer<User> onLogin) {
-        super(new GridLayout(1, 2, 30, 0));
-        setBorder(BorderFactory.createEmptyBorder(40, 40, 40, 40));
-        Theme.Card story = new Theme.Card(new BorderLayout(), Theme.YELLOW);
+        super(new GridLayout(1, 2, 24, 0));
+        setBorder(BorderFactory.createEmptyBorder(32, 32, 32, 32));
+        // Left: the brand, on the sidebar's beige, with the four food tiles from Browse food.
+        Theme.Card story = new Theme.Card(new BorderLayout(0, 24), Theme.SIDEBAR);
+        story.line(Theme.LINE);
+        story.setBorder(BorderFactory.createEmptyBorder(40, 40, 36, 40));
         JPanel words = Theme.column();
-        words.add(Theme.heading("CAMPUS", 42));
-        words.add(Theme.heading("BITES", 56));
-        words.add(Box.createVerticalStrut(16));
-        words.add(Theme.heading("Good food.", 30));
-        words.add(Theme.heading("Great campus company.", 25));
-        words.add(Box.createVerticalStrut(12));
-        words.add(new JLabel("<html>Homemade meals, study snacks & little treats.<br>Made by students. Shared with friends.<br>Pick up on campus. Pay cash on pickup.</html>"));
-        story.add(words, BorderLayout.CENTER);
-        story.add(new FoodArt(null, "Meals", 330, 160), BorderLayout.SOUTH);
+        words.add(Theme.heading("Campus Bites", 34)); words.add(Box.createVerticalStrut(6));
+        JLabel tagline = Theme.label("Your campus. Your cravings."); tagline.setFont(Theme.BODY.deriveFont(16f)); words.add(tagline);
+        words.add(Box.createVerticalStrut(24));
+        for (String[] line : new String[][]{{"tag", "Homemade meals, snacks and drinks from classmates"}, {"pin", "Pick up in the lobby, canteen or library"}, {"cash", "Pay cash when you pick it up"}}) {
+            JLabel point = Theme.label(line[1]); point.setFont(Theme.BODY.deriveFont(15f));
+            point.setIcon(new Icons(line[0], 18, Theme.INK)); point.setIconTextGap(12);
+            words.add(point); words.add(Box.createVerticalStrut(12));
+        }
+        story.add(words, BorderLayout.NORTH);
+        JPanel tiles = new JPanel(new GridLayout(2, 2, 12, 12)); tiles.setOpaque(false);
+        for (String category : new String[]{"Meals", "Snacks", "Drinks", "Desserts"}) tiles.add(new FoodArt(null, category, 160, 110).radius(12));
+        JPanel tileHolder = new JPanel(new BorderLayout()); tileHolder.setOpaque(false);
+        tiles.setPreferredSize(new Dimension(300, 232)); tileHolder.add(tiles, BorderLayout.SOUTH);
+        story.add(tileHolder);
         add(story);
 
         Theme.Card form = new Theme.Card();
+        form.setBorder(BorderFactory.createEmptyBorder(28, 32, 28, 32));
         JTabbedPane tabs = new JTabbedPane();
         JPanel login = Theme.column();
-        login.add(Theme.heading("Welcome back!", 30));
-        login.add(new JLabel("A little hungry? You're in the right place."));
+        login.add(Theme.heading("Welcome back", 30));
+        login.add(Box.createVerticalStrut(4)); login.add(Theme.muted("Log in with your student ID or school email."));
         JTextField identity = new JTextField();
         JPasswordField password = new JPasswordField();
         field(login, "Student ID / admin username or email", identity);
         field(login, "Password", password);
         login.add(passwordToggle(password));
         identity.putClientProperty("JTextField.placeholderText", "Your account ID or school email");
-        JButton enter = Theme.primary("Let's eat · Log in", () -> {});
+        JButton enter = Theme.primary("Log in", () -> {});
         enter.addActionListener(event -> {
             if (busy) return;
             busy = true;
-            feedback.setForeground(Theme.BLUE); feedback.setText("Checking your account…");
+            feedback.setForeground(Theme.BROWN); feedback.setText("Checking your account…");
             enter.setEnabled(false);
             char[] secret = password.getPassword();
             String identifier = identity.getText();
@@ -52,11 +61,12 @@ public final class AuthPanel extends JPanel implements Tasks.FailureFeedback {
                 finally { Arrays.fill(secret, '\0'); }
             }, user -> { password.setText(""); onLogin.accept(user); }, () -> { busy = false; enter.setEnabled(true); });
         });
-        login.add(Box.createVerticalStrut(20)); login.add(enter);
+        login.add(Box.createVerticalStrut(22)); enter.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44)); login.add(enter);
         login.add(Box.createVerticalGlue());
 
         JPanel register = Theme.column();
-        register.add(Theme.heading("Join the table", 28));
+        register.add(Theme.heading("Create your account", 30));
+        register.add(Box.createVerticalStrut(4)); register.add(Theme.muted("Use your school email. Everyone starts as a buyer."));
         JTextField name = new JTextField(), student = new JTextField(), email = new JTextField();
         JPasswordField pass = new JPasswordField(), confirm = new JPasswordField();
         field(register, "Full name", name); field(register, "Student ID", student);
@@ -73,18 +83,19 @@ public final class AuthPanel extends JPanel implements Tasks.FailureFeedback {
             }
             Arrays.fill(repeated, '\0');
             busy = true; create.setEnabled(false);
-            feedback.setForeground(Theme.BLUE); feedback.setText("Creating your student account…");
+            feedback.setForeground(Theme.BROWN); feedback.setText("Creating your student account…");
             String fullName = name.getText(), studentId = student.getText(), schoolEmail = email.getText();
             Tasks.run(this, () -> {
                 try { return service.register(fullName, studentId, schoolEmail, secret); }
                 finally { Arrays.fill(secret, '\0'); }
             }, user -> { pass.setText(""); confirm.setText(""); onLogin.accept(user); }, () -> { busy = false; create.setEnabled(true); });
         });
-        register.add(create);
+        register.add(Box.createVerticalStrut(18)); create.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44)); register.add(create);
         register.add(Box.createVerticalStrut(12));
-        register.add(new JLabel("<html>School accounts only. Your school email domain<br>must be enabled in the application configuration.</html>"));
-        register.add(Box.createVerticalStrut(8));
-        register.add(new JLabel("<html>Start as a buyer. Apply once to become a seller.<br>Administrator accounts use a separate local setup.</html>"));
+        JTextArea rules = Theme.prose("School accounts only. Apply to sell once you're in. Administrator accounts use a separate local setup.");
+        rules.setForeground(Theme.MUTED); rules.setFont(Theme.BODY.deriveFont(13f)); register.add(rules);
+        login.setBorder(BorderFactory.createEmptyBorder(18, 4, 0, 4)); register.setBorder(BorderFactory.createEmptyBorder(18, 4, 0, 4));
+        form.setBorder(BorderFactory.createEmptyBorder(24, 30, 26, 30));
         tabs.addTab("Log in", Theme.scroll(login)); tabs.addTab("Create account", Theme.scroll(register));
         form.add(tabs);
         JPanel notices = Theme.column();
@@ -102,17 +113,18 @@ public final class AuthPanel extends JPanel implements Tasks.FailureFeedback {
 
     public static void field(JPanel parent, String label, JComponent input) {
         if (input instanceof JScrollPane scroll && scroll.getViewport().getView() instanceof JTextArea area && area.isEditable()) {
-            scroll.setBorder(BorderFactory.createLineBorder(Theme.MUTED, 1, true));
-            area.setMargin(new Insets(8, 8, 8, 8));
+            scroll.setBorder(new Theme.RoundBorder(Theme.LINE_STRONG, 10));
+            area.setMargin(new Insets(8, 10, 8, 10)); area.setFont(Theme.BODY.deriveFont(15f));
         }
-        parent.add(Box.createVerticalStrut(12));
+        parent.add(Box.createVerticalStrut(14));
         JLabel caption = new JLabel(label); caption.setAlignmentX(LEFT_ALIGNMENT);
+        caption.setFont(Theme.MEDIUM.deriveFont(14f)); caption.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
         caption.setLabelFor(input);
         input.getAccessibleContext().setAccessibleName(label);
         parent.add(caption);
         input.setAlignmentX(LEFT_ALIGNMENT);
-        input.setMaximumSize(new Dimension(Integer.MAX_VALUE, input instanceof JScrollPane ? 100 : 38));
-        input.setPreferredSize(new Dimension(300, input instanceof JScrollPane ? 90 : 38));
+        input.setMaximumSize(new Dimension(Integer.MAX_VALUE, input instanceof JScrollPane ? 100 : Theme.FIELD_HEIGHT));
+        input.setPreferredSize(new Dimension(300, input instanceof JScrollPane ? 90 : Theme.FIELD_HEIGHT));
         parent.add(input);
     }
 
