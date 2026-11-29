@@ -52,13 +52,22 @@ public final class DemoData {
             s.logout();
             sellers.put(p[2], u);
         }
+        // Two more students waiting for review, so the admin's Seller applications screen has work to do.
+        for (String[] p : new String[][]{
+                {"Andrea Lim", "2024-00116", "andrea", "Andrea's Bakes", "Desserts,Snacks", "I bake ensaymada and ube crinkles on weekends and can bring a tray every Monday and Wednesday."},
+                {"Kenji Tan", "2024-00117", "kenji", "Kenji's Musubi", "Meals,Snacks", "I make spam musubi every morning and classmates keep asking to buy some. I can sell before first period and at lunch."}}) {
+            User u = register(s, p[0], p[1], p[2]);
+            s.login(u.email(), PASSWORD);
+            s.submitApplication(u.id(), new ApplicationDraft(p[3], p[5], List.of(p[4].split(",")), true));
+            s.logout();
+        }
         User josh = register(s, "Josh Ramos", "2024-00105", "josh");
         s.login(josh.email(), PASSWORD);
         s.submitApplication(josh.id(), new ApplicationDraft("Josh's Pancit", "Family pancit recipe, cooked fresh for lunch.", List.of("Meals"), true));
         s.logout();
         User admin = s.login("admin", PASSWORD);
         for (SellerApplication a : s.applications(admin.id(), null))
-            if (!a.shopName().startsWith("Josh")) s.reviewApplication(admin.id(), a.id(), true, "Welcome to Campus Bites!");
+            if (!a.shopName().startsWith("Josh") && !a.shopName().startsWith("Andrea") && !a.shopName().startsWith("Kenji")) s.reviewApplication(admin.id(), a.id(), true, "Welcome to Campus Bites!");
         s.logout();
 
         // Pictures for some students; the rest show their initials.
@@ -100,6 +109,11 @@ public final class DemoData {
             ids.put(it.name(), p.id());
             s.logout();
         }
+
+        // The admin hides one listing, so Food listings and Activity logs show a moderation example.
+        User moderator = s.login("admin", PASSWORD);
+        s.hideProduct(moderator.id(), ids.get("Banana Cue"), "Please add a real photo of your banana cue before it goes back on Browse food.");
+        s.logout();
 
         String today = LocalDate.now().toString(), tomorrow = LocalDate.now().plusDays(1).toString();
         // Shan's orders: one picked up, one cancelled, one ready, two waiting.

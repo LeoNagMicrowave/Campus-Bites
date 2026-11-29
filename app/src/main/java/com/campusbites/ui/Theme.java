@@ -256,8 +256,8 @@ public final class Theme {
         String normalized = value.toUpperCase(java.util.Locale.ROOT).replace(' ', '_');
         Color color = switch (normalized) {
             case "APPROVED", "COMPLETED", "ACTIVE", "VISIBLE", "READY_FOR_PICKUP" -> GREEN;
-            case "SUSPENDED", "REJECTED", "CANCELLED", "HIDDEN", "ACCOUNT_SUSPENDED", "ADMINISTRATIVELY_HIDDEN", "OUT_OF_STOCK" -> RED;
-            case "ACCEPTED", "PREPARING", "NOT_APPLIED" -> SOFT;
+            case "SUSPENDED", "REJECTED", "CANCELLED", "HIDDEN", "ACCOUNT_SUSPENDED", "ADMINISTRATIVELY_HIDDEN" -> RED;
+            case "ACCEPTED", "PREPARING", "NOT_APPLIED", "REMOVED" -> SOFT;
             default -> YELLOW;
         };
         return badge(friendly(value), color);
@@ -345,10 +345,11 @@ public final class Theme {
                 String state = text.toUpperCase(java.util.Locale.ROOT).replace(' ', '_');
                 if (java.util.Set.of("Account", "Seller", "Status", "State").contains(grid.getColumnName(column))
                         && java.util.Set.of("ACTIVE", "SUSPENDED", "APPROVED", "REJECTED", "PENDING", "ACCEPTED", "PREPARING",
-                        "READY_FOR_PICKUP", "COMPLETED", "CANCELLED", "HIDDEN", "VISIBLE", "NOT_APPLIED").contains(state)) {
-                    JPanel cell = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 12));
+                        "READY_FOR_PICKUP", "COMPLETED", "CANCELLED", "HIDDEN", "VISIBLE", "NOT_APPLIED", "OUT_OF_STOCK", "REMOVED").contains(state)) {
+                    JLabel pill = status(text);
+                    JPanel cell = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, Math.max(0, (grid.getRowHeight() - pill.getPreferredSize().height) / 2)));
                     cell.setBackground(selected ? SURFACE : WHITE);
-                    cell.add(status(text));
+                    cell.add(pill);
                     return cell;
                 }
                 JLabel label = (JLabel) super.getTableCellRendererComponent(grid, value, selected, false, row, column);
