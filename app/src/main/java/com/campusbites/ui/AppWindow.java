@@ -116,7 +116,14 @@ public final class AppWindow extends JFrame {
             if (user.isSuspended()) { showRestriction(user); return; }
             if (user.isAdmin()) {
                 if (!navigation.containsKey(page)) { navigate("Dashboard"); return; }
-                showContent(new AdminPanel(this, page), page); return;
+                JComponent adminPage = switch (page) {
+                    case "Seller Applications" -> new AdminApplicationsPanel(this);
+                    case "Food Listings" -> new AdminListingsPanel(this);
+                    case "Orders" -> new AdminOrdersPanel(this);
+                    case "Activity Logs" -> new AdminLogsPanel(this);
+                    default -> new AdminPanel(this, page);
+                };
+                showContent(adminPage, page); return;
             }
             JComponent content = switch (page) {
             case "Home / Browse" -> new MarketplacePanel(this);
@@ -297,6 +304,17 @@ public final class AppWindow extends JFrame {
         };
     }
 
+    /** Page titles in sentence case, as in the design. Sidebar labels stay as they are. */
+    private static String titleFor(String page) {
+        return switch (page) {
+            case "Seller Applications" -> "Seller applications";
+            case "Food Listings" -> "Food listings";
+            case "Activity Logs" -> "Activity logs";
+            case "Admin Settings" -> "Admin settings";
+            default -> label(page);
+        };
+    }
+
     private static String subtitleFor(String page) {
         return switch (page) {
             case "Home / Browse" -> "Fresh from classmates. Reserve now, pay cash at pickup";
@@ -345,7 +363,7 @@ public final class AppWindow extends JFrame {
     }
 
     public void showContent(JComponent component, String heading) {
-        title.setText(label(heading)); String sub = subtitleFor(heading);
+        title.setText(titleFor(heading)); String sub = subtitleFor(heading);
         subtitle.setText(sub.isEmpty() ? " " : sub); subtitle.setVisible(!sub.isEmpty()); pages.removeAll(); pages.add(component, "current");
         pageLayout.show(pages, "current"); pages.revalidate(); pages.repaint();
     }
