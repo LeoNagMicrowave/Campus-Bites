@@ -28,6 +28,28 @@ application {
     mainClass = 'com.campusbites.Main'
 }
 
+// AWT otherwise shows blank windows under non-reparenting Linux WMs (e.g. niri).
+if (providers.systemProperty('os.name').get() == 'Linux') {
+    tasks.withType(JavaExec).configureEach {
+        environment '_JAVA_AWT_WM_NONREPARENTING', '1'
+    }
+    tasks.withType(Test).configureEach {
+        environment '_JAVA_AWT_WM_NONREPARENTING', '1'
+    }
+}
+
+tasks.named('startScripts') {
+    doLast {
+        unixScript.text = unixScript.text.replace('#!/bin/sh\n', '''#!/bin/sh
+
+# Prevent blank Swing windows on non-reparenting Linux window managers.
+if [ "$(uname -s)" = Linux ]; then
+    export _JAVA_AWT_WM_NONREPARENTING=1
+fi
+''')
+    }
+}
+
 tasks.named('run') {
     if (providers.gradleProperty('schoolDomains').isPresent()) {
         environment 'CAMPUS_BITES_SCHOOL_DOMAINS', providers.gradleProperty('schoolDomains').get()

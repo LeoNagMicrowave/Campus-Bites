@@ -47,6 +47,14 @@ After setup, close the app and launch normally:
 .\gradlew.bat :app:run --console=plain
 ```
 
+On Linux, use `./gradlew` in place of `.\gradlew.bat`:
+
+```bash
+./gradlew :app:run --console=plain
+```
+
+Gradle and the generated Linux launcher set `_JAVA_AWT_WM_NONREPARENTING=1` to prevent blank Swing windows on window managers such as niri. Close any already running instance before relaunching.
+
 Sign in using the administrator username or email. Change the password under **Admin Settings**, using the current password. There is no public password reset or automatic credential recovery.
 
 ### 3. Try the marketplace
@@ -96,6 +104,7 @@ From the `app` folder, use `..\gradlew.bat` instead.
 - Test report: `app/build/reports/tests/test/index.html`.
 - Distribution archives: `app/build/distributions/`.
 - Installed Windows launcher: `app/build/install/app/bin/app.bat`.
+- Installed Linux launcher: `app/build/install/app/bin/app` (generate with `./gradlew :app:installDist`).
 - Installed dependencies: `app/build/install/app/lib/`.
 
 Run the launcher with Java 21 available, and keep the entire installed `app` folder together when copying it. The installed launcher also accepts `--setup-admin`.
