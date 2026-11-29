@@ -324,7 +324,20 @@ public final class Theme {
         table.setShowVerticalLines(false);
         table.getTableHeader().setFont(MEDIUM.deriveFont(12.5f));
         table.getTableHeader().setReorderingAllowed(false);
-        if (table.getTableHeader().getDefaultRenderer() instanceof JLabel header) header.setHorizontalAlignment(SwingConstants.LEFT);
+        // Column headings use the same 14px left inset as the cells, so each heading sits over its column.
+        table.getTableHeader().setDefaultRenderer((grid, value, selected, focus, row, column) -> {
+            JLabel head = new JLabel(value == null ? "" : value.toString());
+            head.putClientProperty("html.disable", true);
+            head.setFont(MEDIUM.deriveFont(12.5f)); head.setForeground(MUTED);
+            head.setOpaque(true); head.setBackground(WHITE);
+            head.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, LINE), new EmptyBorder(0, 14, 0, 14)));
+            if (grid.getRowSorter() != null) for (RowSorter.SortKey key : grid.getRowSorter().getSortKeys())
+                if (key.getColumn() == grid.convertColumnIndexToModel(column) && key.getSortOrder() != SortOrder.UNSORTED) {
+                    head.setIcon(new Icons(key.getSortOrder() == SortOrder.ASCENDING ? "chevron-up" : "chevron-down", 12, MUTED));
+                    head.setHorizontalTextPosition(SwingConstants.LEFT); head.setIconTextGap(4);
+                }
+            return head;
+        });
         table.getAccessibleContext().setAccessibleDescription("Select a row to view its details and available actions.");
         table.setDefaultRenderer(Object.class, new javax.swing.table.DefaultTableCellRenderer() {
             @Override public Component getTableCellRendererComponent(JTable grid, Object value, boolean selected, boolean focus, int row, int column) {
@@ -333,7 +346,7 @@ public final class Theme {
                 if (java.util.Set.of("Account", "Seller", "Status", "State").contains(grid.getColumnName(column))
                         && java.util.Set.of("ACTIVE", "SUSPENDED", "APPROVED", "REJECTED", "PENDING", "ACCEPTED", "PREPARING",
                         "READY_FOR_PICKUP", "COMPLETED", "CANCELLED", "HIDDEN", "VISIBLE", "NOT_APPLIED").contains(state)) {
-                    JPanel cell = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 12));
+                    JPanel cell = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 12));
                     cell.setBackground(selected ? SURFACE : WHITE);
                     cell.add(status(text));
                     return cell;

@@ -33,7 +33,14 @@ public final class AppWindow extends JFrame {
     }
 
     public AppWindow(MarketplaceService service, boolean setupAdmin) {
-        super("Campus Bites • Made on campus. Shared with friends.");
+        super("Campus Bites");
+        // Windows: FlatLaf draws the title bar. Hide its title and icon and paint it in the page colour so it
+        // blends into the app; only the minimise, maximise and close buttons remain.
+        getRootPane().putClientProperty("JRootPane.titleBarShowTitle", false);
+        getRootPane().putClientProperty("JRootPane.titleBarShowIcon", false);
+        getRootPane().putClientProperty("JRootPane.titleBarBackground", Theme.CREAM);
+        getRootPane().putClientProperty("JRootPane.titleBarForeground", Theme.INK);
+        setIconImage(bear().getImage());
         this.service = service;
         try { Avatars.useFolder(service.dataDirectory()); } catch (RuntimeException ignored) { Avatars.useFolder(null); }
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);

@@ -15,7 +15,7 @@ public final class AuthPanel extends JPanel implements Tasks.FailureFeedback {
     public AuthPanel(MarketplaceService service, Consumer<User> onLogin) {
         super(new GridLayout(1, 2, 24, 0));
         setBorder(BorderFactory.createEmptyBorder(32, 32, 32, 32));
-        // Left: the brand, on the sidebar's beige, with the four food tiles from Browse food.
+        // Left: the brand on the sidebar's beige, centred.
         Theme.Card story = new Theme.Card(new BorderLayout(0, 24), Theme.SIDEBAR);
         story.line(Theme.LINE);
         story.setBorder(BorderFactory.createEmptyBorder(40, 40, 36, 40));
@@ -28,12 +28,10 @@ public final class AuthPanel extends JPanel implements Tasks.FailureFeedback {
             point.setIcon(new Icons(line[0], 18, Theme.INK)); point.setIconTextGap(12);
             words.add(point); words.add(Box.createVerticalStrut(12));
         }
-        story.add(words, BorderLayout.NORTH);
-        JPanel tiles = new JPanel(new GridLayout(2, 2, 12, 12)); tiles.setOpaque(false);
-        for (String category : new String[]{"Meals", "Snacks", "Drinks", "Desserts"}) tiles.add(new FoodArt(null, category, 160, 110).radius(12));
-        JPanel tileHolder = new JPanel(new BorderLayout()); tileHolder.setOpaque(false);
-        tiles.setPreferredSize(new Dimension(300, 232)); tileHolder.add(tiles, BorderLayout.SOUTH);
-        story.add(tileHolder);
+        JPanel middle = new JPanel(new GridBagLayout()); middle.setOpaque(false);
+        GridBagConstraints at = new GridBagConstraints(); at.anchor = GridBagConstraints.WEST; at.weightx = 1; at.fill = GridBagConstraints.HORIZONTAL;
+        middle.add(words, at);
+        story.add(middle);
         add(story);
 
         Theme.Card form = new Theme.Card();
@@ -103,9 +101,6 @@ public final class AuthPanel extends JPanel implements Tasks.FailureFeedback {
         if (!service.schoolDomainsConfigured()) {
             JLabel setup = new JLabel("<html><b>School setup required</b><br>Set school.domains in campusbites.properties<br>to your school's email domain, then rerun the project.</html>");
             setup.setBorder(BorderFactory.createEmptyBorder(12, 8, 8, 8)); notices.add(setup);
-        } else {
-            JLabel school = new JLabel("School email: " + service.allowedSchoolDomains());
-            school.setToolTipText(service.allowedSchoolDomains()); notices.add(school);
         }
         form.add(notices, BorderLayout.SOUTH);
         add(form);

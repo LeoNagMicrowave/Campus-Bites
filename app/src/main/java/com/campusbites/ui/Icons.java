@@ -97,6 +97,8 @@ public final class Icons implements Icon {
             case "send" -> { g.draw(path(21, 3, 3, 10.5, 11, 13, 13.5, 21, 21, 3)); g.draw(new Line2D.Double(11, 13, 21, 3)); }
             case "plus" -> { g.draw(new Line2D.Double(12, 5, 12, 19)); g.draw(new Line2D.Double(5, 12, 19, 12)); }
             case "lock" -> { g.draw(new RoundRectangle2D.Double(5, 10.5, 14, 10, 2.5, 2.5)); g.draw(new Arc2D.Double(8, 4, 8, 11, 0, 180, Arc2D.OPEN)); g.draw(new Line2D.Double(8, 9.5, 8, 10.5)); g.draw(new Line2D.Double(16, 9.5, 16, 10.5)); }
+            case "chevron-up" -> g.draw(path(6, 15, 12, 9, 18, 15));
+            case "chevron-down" -> g.draw(path(6, 9, 12, 15, 18, 9));
             case "chevron-right" -> g.draw(path(9.5, 6, 15.5, 12, 9.5, 18));
             case "chevron-left" -> g.draw(path(14.5, 6, 8.5, 12, 14.5, 18));
             case "arrow-left" -> { g.draw(new Line2D.Double(19, 12, 5, 12)); g.draw(path(11, 6, 5, 12, 11, 18)); }
